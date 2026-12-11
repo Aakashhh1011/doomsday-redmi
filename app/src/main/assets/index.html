@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doomsday Home</title>
+<style>
+:root{--g:#3ddc84;--g2:#0f3d2a;--m:#8a9a8f;--bg:#030504}
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#dfeee5;font-family:Impact,Anton,'Arial Narrow',sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#ui{position:fixed;inset:0;padding:4vh 5vw;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .6s}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+h1{font-size:5.5vw;letter-spacing:.4vw;color:var(--g);text-shadow:0 0 2vw #3ddc8488}
+h1 small{display:block;font-size:1.4vw;color:var(--m);letter-spacing:.8vw}
+#clock{font-size:4vw;text-align:right}
+#date{font-size:1.4vw;color:var(--m);letter-spacing:.3vw}
+#wx{margin-top:1.5vh;padding:1.2vh 1.6vw;border:1px solid var(--g2);background:#07130dcc;display:inline-block;text-align:right}
+#wx b{font-size:2.6vw;color:var(--g)}#wx span{display:block;font-size:1.2vw;color:var(--m);letter-spacing:.2vw}
+#row{display:flex;gap:1.6vw;overflow:hidden;padding:2vh 0}
+.app{flex:0 0 14vw;height:16vh;display:flex;align-items:center;justify-content:center;text-align:center;
+ font-size:1.9vw;letter-spacing:.2vw;background:linear-gradient(160deg,#0b1a13,#050a07);border:2px solid var(--g2);
+ color:#bcd0c4;transition:transform .15s,border-color .15s,box-shadow .15s;outline:none}
+.app.on{transform:scale(1.12);border-color:var(--g);color:#fff;box-shadow:0 0 2.5vw #3ddc8499,inset 0 0 1.5vw #3ddc8433}
+#hint{font-size:1.1vw;color:var(--m);letter-spacing:.3vw}
+#toast{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);background:#000c;border:1px solid var(--g);padding:1vh 2vw;font-size:1.5vw;opacity:0;transition:opacity .3s}
+#sv{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s;display:flex;align-items:center;justify-content:center}
+#sv.show{opacity:1}
+#sv h2{font-size:12vw;color:var(--g);letter-spacing:1vw;text-shadow:0 0 4vw #3ddc84;animation:p 4s infinite}
+#sv p{position:absolute;bottom:10vh;font-size:3vw;color:var(--m)}
+@keyframes p{50%{opacity:.55}}
+</style></head><body>
+<canvas id="fx"></canvas>
+<div id="ui">
+ <div class="top">
+  <h1>DOOMSDAY<small>LATVERIA COMMAND</small></h1>
+  <div><div id="clock">--:--</div><div id="date"></div>
+   <div id="wx"><b id="t">--°</b><span id="c">Coimbatore · loading</span></div></div>
+ </div>
+ <div><div id="row"></div><div id="hint">◀ ▶ NAVIGATE · OK LAUNCH · IDLE 60s SCREENSAVER</div></div>
+</div>
+<div id="toast"></div>
+<div id="sv"><h2>DOOM</h2><p id="svclock"></p></div>
+<script>
+// App IDs vary by TV/region. Check yours: adb shell pm list packages | grep -i <name>
+const APPS=[
+ {n:'YouTube',p:'com.google.android.youtube.tv'},
+ {n:'Netflix',p:'com.netflix.ninja'},
+ {n:'Prime Video',p:'com.amazon.amazonvideo.livingroom'},
+ {n:'JioHotstar',p:'in.startv.hotstar'},
+ {n:'Settings',p:'settings'},
+ {n:'Play Store',p:'com.android.vending'}
+];
+const $=s=>document.querySelector(s);
+let sel=0,idle=0,saver=false;
+function resetIdle(){idle=0;if(saver)wake()}
+function noteActivity(){resetIdle()}
+const row=$('#row');
+APPS.forEach((a,i)=>{const d=document.createElement('div');d.className='app';d.textContent=a.n;row.appendChild(d)});
+const tiles=[...row.children];
+function focus(){tiles.forEach((t,i)=>t.classList.toggle('on',i==sel));
+ tiles[sel].scrollIntoView({inline:'center',behavior:'smooth'});strike()}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2200)}
+function launch(){const a=APPS[sel];
+ if(!window.Android){toast('Preview: '+a.n+' (works on the TV)');return}
+ if(a.p==='settings'){Android.openSettings();return}
+ if(!Android.launch(a.p)){toast(a.n+' not installed');}}
+window.goHome=()=>{wake();sel=0;focus()};
+
+// Clock
+function tick(){const d=new Date(),h=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+ $('#clock').textContent=h;$('#svclock').textContent=h;
+ $('#date').textContent=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+ if(idle>=60&&!saver)sleep(); else if(!saver)idle++}
+setInterval(tick,1000);tick();
+
+// Weather: Coimbatore via Open-Meteo (no API key)
+const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Rain',63:'Rain',65:'Heavy rain',80:'Showers',81:'Showers',82:'Heavy showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
+async function wx(){try{
+ const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.0168&longitude=76.9558&current=temperature_2m,weather_code&timezone=auto');
+ const j=await r.json();$('#t').textContent=Math.round(j.current.temperature_2m)+'°C';
+ $('#c').textContent='Coimbatore · '+(WMO[j.current.weather_code]||'—')}catch(e){$('#c').textContent='Coimbatore · offline'}}
+wx();setInterval(wx,15*60*1000);
+
+// Lightning
+const cv=$('#fx'),cx=cv.getContext('2d');let bolts=[];
+function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();onresize=rs;
+function bolt(x,y,x2,y2,life){const pts=[[x,y]];let cxp=x,cyp=y;const n=18;
+ for(let i=1;i<=n;i++){cxp=x+(x2-x)*i/n+(Math.random()-.5)*60;cyp=y+(y2-y)*i/n;pts.push([cxp,cyp])}
+ bolts.push({pts,life,max:life})}
+function strike(x){const W=cv.width,H=cv.height,sx=x??Math.random()*W;
+ bolt(sx,0,sx+(Math.random()-.5)*300,H*(.35+Math.random()*.4),22);
+ if(Math.random()<.5)bolt(sx,0,sx+(Math.random()-.5)*500,H*.5,16)}
+setInterval(()=>{if(Math.random()<.5)strike()},3500);
+(function loop(){cx.fillStyle='rgba(3,5,4,.28)';cx.fillRect(0,0,cv.width,cv.height);
+ bolts=bolts.filter(b=>b.life-->0);
+ bolts.forEach(b=>{const a=b.life/b.max;cx.beginPath();b.pts.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));
+  cx.strokeStyle=\`rgba(120,255,180,\${a})\`;cx.lineWidth=2+a*3;cx.shadowColor='#3ddc84';cx.shadowBlur=25;cx.stroke()});
+ requestAnimationFrame(loop)})();
+
+// Screensaver
+function sleep(){saver=true;$('#sv').classList.add('show');$('#ui').style.opacity=0}
+function wake(){idle=0;if(saver){saver=false;$('#sv').classList.remove('show');$('#ui').style.opacity=1}}
+setInterval(()=>{if(saver)strike()},1100);
+
+// D-pad / remote
+addEventListener('keydown',e=>{const was=saver;wake();if(was){e.preventDefault();return}idle=0;
+ if(e.key==='ArrowRight'){sel=Math.min(sel+1,APPS.length-1);focus()}
+ else if(e.key==='ArrowLeft'){sel=Math.max(sel-1,0);focus()}
+ else if(e.key==='Enter'||e.keyCode===23)launch();
+ e.preventDefault()});
+addEventListener('mousemove',wake);
+addEventListener('pointerdown',wake);
+addEventListener('click',wake);
+focus();
+</script></body></html>
