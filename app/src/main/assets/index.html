@@ -16,7 +16,7 @@ h1 small{display:block;font-size:1.4vw;color:var(--m);letter-spacing:.8vw}
 #wx{margin-top:1.5vh;padding:1.2vh 1.6vw;border:1px solid var(--g2);background:#07130dcc;display:inline-block;text-align:right}
 #wx b{font-size:2.6vw;color:var(--g)}#wx span{display:block;font-size:1.2vw;color:var(--m);letter-spacing:.2vw}
 #row{display:flex;gap:1.6vw;overflow:hidden;padding:2vh 0}
-.app{flex:0 0 14vw;height:16vh;display:flex;align-items:center;justify-content:center;text-align:center;
+.app{flex:0 0 13vw;height:16vh;display:flex;align-items:center;justify-content:center;text-align:center;
  font-size:1.9vw;letter-spacing:.2vw;background:linear-gradient(160deg,#0b1a13,#050a07);border:2px solid var(--g2);
  color:#bcd0c4;transition:transform .15s,border-color .15s,box-shadow .15s;outline:none}
 .app.on{transform:scale(1.12);border-color:var(--g);color:#fff;box-shadow:0 0 2.5vw #3ddc8499,inset 0 0 1.5vw #3ddc8433}
@@ -93,7 +93,7 @@ setInterval(()=>{if(Math.random()<.5)strike()},3500);
 (function loop(){cx.fillStyle='rgba(3,5,4,.28)';cx.fillRect(0,0,cv.width,cv.height);
  bolts=bolts.filter(b=>b.life-->0);
  bolts.forEach(b=>{const a=b.life/b.max;cx.beginPath();b.pts.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));
-  cx.strokeStyle=\`rgba(120,255,180,\${a})\`;cx.lineWidth=2+a*3;cx.shadowColor='#3ddc84';cx.shadowBlur=25;cx.stroke()});
+  cx.strokeStyle=`rgba(120,255,180,${a})`;cx.lineWidth=2+a*3;cx.shadowColor='#3ddc84';cx.shadowBlur=25;cx.stroke()});
  requestAnimationFrame(loop)})();
 
 // Screensaver
